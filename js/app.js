@@ -1,5 +1,8 @@
+import { createBlockBlastMode } from "./blockblast-mode.js";
+import { loadLastMode, saveLastMode } from "./storage.js";
 import { createTetrisMode } from "./tetris-mode.js";
 
+const appTitle = document.getElementById("app-title");
 const pauseBtn = document.getElementById("pause-btn");
 const restartBtn = document.getElementById("restart-btn");
 const installBtn = document.getElementById("install-btn");
@@ -7,6 +10,11 @@ const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
 const overlayMessage = document.getElementById("overlay-message");
 const overlayBtn = document.getElementById("overlay-btn");
+const modeTabs = Array.from(document.querySelectorAll(".mode-tab"));
+const modeViews = {
+  tetris: document.getElementById("tetris-view"),
+  blockblast: document.getElementById("blockblast-view")
+};
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -16,6 +24,16 @@ let deferredInstallPrompt = null;
 
 function syncShell() {
   if (!activeMode) return;
+  appTitle.textContent = activeMode.title;
+
+  for (const tab of modeTabs) {
+    const selected = tab.dataset.mode === activeMode.id;
+    tab.setAttribute("aria-selected", selected ? "true" : "false");
+  }
+  for (const [id, view] of Object.entries(modeViews)) {
+    view.hidden = id !== activeMode.id;
+  }
+
   const status = activeMode.getStatus();
   pauseBtn.hidden = !activeMode.canPause;
   pauseBtn.textContent = status.paused ? "Resume" : "Pause";
@@ -32,12 +50,31 @@ function syncShell() {
   }
 }
 
-const tetrisMode = createTetrisMode({
-  reducedMotion,
-  onChange: syncShell
-});
+const modes = {
+  tetris: createTetrisMode({
+    reducedMotion,
+    onChange: syncShell
+  }),
+  blockblast: createBlockBlastMode({
+    reducedMotion,
+    onChange: syncShell
+  })
+};
 
-activeMode = tetrisMode;
+function switchMode(modeId) {
+  const next = modes[modeId];
+  if (!next || next === activeMode) return;
+  if (activeMode) activeMode.deactivate();
+  activeMode = next;
+  saveLastMode(modeId);
+  activeMode.activate();
+  lastTimestamp = performance.now();
+  syncShell();
+}
+
+for (const tab of modeTabs) {
+  tab.addEventListener("click", () => switchMode(tab.dataset.mode));
+}
 
 // iOS Safari ignores user-scalable=no in browser tabs, so block its pinch gesture
 // here too. Two thumbs on the controls would otherwise zoom the page.
@@ -107,6 +144,8 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+const initialModeId = loadLastMode(Object.keys(modes), "tetris");
+activeMode = modes[initialModeId];
 activeMode.activate();
 syncShell();
 lastTimestamp = performance.now();
