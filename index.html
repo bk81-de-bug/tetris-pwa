@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0d1117">
-  <meta name="description" content="Play classic Tetris offline as a Progressive Web App.">
+  <meta name="description" content="Play classic Tetris and Block Blast offline as a Progressive Web App.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tetris">
@@ -19,7 +19,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
-        <h1>Tetris</h1>
+        <h1 id="app-title">Tetris</h1>
       </div>
       <div class="topbar-actions">
         <button id="install-btn" class="btn btn-accent" type="button" hidden>Install</button>
@@ -28,7 +28,14 @@
       </div>
     </header>
 
-    <main class="layout">
+    <nav class="mode-switch" role="tablist" aria-label="Game mode">
+      <button class="mode-tab" id="tab-tetris" type="button" role="tab" data-mode="tetris" aria-selected="true" aria-controls="tetris-view">Tetris</button>
+      <button class="mode-tab" id="tab-blockblast" type="button" role="tab" data-mode="blockblast" aria-selected="false" aria-controls="blockblast-view">Block Blast</button>
+    </nav>
+
+    <main class="stage">
+      <div id="tetris-view" class="mode-view" role="tabpanel" aria-labelledby="tab-tetris">
+      <div class="layout">
       <aside class="panel panel-left" aria-label="Hold and stats">
         <section class="card">
           <h2 class="label">Hold</h2>
@@ -59,14 +66,6 @@
 
       <section class="board-wrap" aria-label="Tetris game board">
         <canvas id="board" width="300" height="600" role="img" aria-label="Tetris playfield"></canvas>
-
-        <div id="overlay" class="overlay" hidden>
-          <div class="overlay-card">
-            <h2 id="overlay-title">Paused</h2>
-            <p id="overlay-message">Press P or Resume to continue.</p>
-            <button id="overlay-btn" class="btn btn-accent" type="button">Resume</button>
-          </div>
-        </div>
       </section>
 
       <aside class="panel panel-right" aria-label="Next pieces and controls">
@@ -88,21 +87,69 @@
           </ul>
         </section>
       </aside>
-    </main>
+      </div>
 
-    <section class="touch-controls" aria-label="Touch controls">
-      <div class="touch-row touch-row-actions">
-        <button class="touch-btn" data-action="hold" type="button">Hold</button>
-        <button class="touch-btn" data-action="rotateCCW" type="button" aria-label="Rotate counter-clockwise">↺</button>
-        <button class="touch-btn" data-action="rotateCW" type="button" aria-label="Rotate clockwise">↻</button>
-        <button class="touch-btn touch-btn-accent" data-action="hardDrop" type="button">Drop</button>
+      <section class="touch-controls" aria-label="Touch controls">
+        <div class="touch-row touch-row-actions">
+          <button class="touch-btn" data-action="hold" type="button">Hold</button>
+          <button class="touch-btn" data-action="rotateCCW" type="button" aria-label="Rotate counter-clockwise">↺</button>
+          <button class="touch-btn" data-action="rotateCW" type="button" aria-label="Rotate clockwise">↻</button>
+          <button class="touch-btn touch-btn-accent" data-action="hardDrop" type="button">Drop</button>
+        </div>
+        <div class="touch-row touch-row-move">
+          <button class="touch-btn" data-action="left" type="button" aria-label="Move left">←</button>
+          <button class="touch-btn" data-action="softDrop" type="button" aria-label="Soft drop">↓</button>
+          <button class="touch-btn" data-action="right" type="button" aria-label="Move right">→</button>
+        </div>
+      </section>
       </div>
-      <div class="touch-row touch-row-move">
-        <button class="touch-btn" data-action="left" type="button" aria-label="Move left">←</button>
-        <button class="touch-btn" data-action="softDrop" type="button" aria-label="Soft drop">↓</button>
-        <button class="touch-btn" data-action="right" type="button" aria-label="Move right">→</button>
+
+      <div id="blockblast-view" class="mode-view" role="tabpanel" aria-labelledby="tab-blockblast" hidden>
+        <div class="bb-layout">
+          <section class="card bb-stats" aria-label="Block Blast stats">
+            <div class="stat">
+              <span class="label">Score</span>
+              <strong id="bb-score">0</strong>
+            </div>
+            <div class="stat">
+              <span class="label">Best</span>
+              <strong id="bb-high-score">0</strong>
+            </div>
+            <div class="stat">
+              <span class="label">Combo</span>
+              <strong id="bb-combo">0</strong>
+            </div>
+            <div class="stat">
+              <span class="label">Lines</span>
+              <strong id="bb-lines">0</strong>
+            </div>
+          </section>
+
+          <section class="board-wrap bb-board-wrap" aria-label="Block Blast game board and tray">
+            <canvas id="bb-canvas" width="360" height="496" role="img" aria-label="Block Blast playfield and piece tray"></canvas>
+          </section>
+
+          <section class="card controls-help bb-help">
+            <h2 class="label">Controls</h2>
+            <ul>
+              <li>Drag a piece onto the 8×8 grid</li>
+              <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Select piece</li>
+              <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Move</li>
+              <li><kbd>Space</kbd> / <kbd>Enter</kbd> Place</li>
+              <li><kbd>R</kbd> Restart on Game Over</li>
+            </ul>
+          </section>
+        </div>
       </div>
-    </section>
+
+      <div id="overlay" class="overlay" hidden>
+        <div class="overlay-card">
+          <h2 id="overlay-title">Paused</h2>
+          <p id="overlay-message">Press P or Resume to continue.</p>
+          <button id="overlay-btn" class="btn btn-accent" type="button">Resume</button>
+        </div>
+      </div>
+    </main>
   </div>
 
   <script type="module" src="./js/app.js"></script>

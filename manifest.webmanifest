@@ -1,7 +1,7 @@
 {
   "name": "Tetris PWA",
   "short_name": "Tetris",
-  "description": "Play classic Tetris offline anywhere.",
+  "description": "Play classic Tetris and Block Blast offline anywhere.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
