@@ -370,6 +370,12 @@ boardCanvas.addEventListener("pointercancel", () => {
   pointerStart = null;
 });
 
+// iOS Safari ignores user-scalable=no in browser tabs, so block its pinch gesture
+// here too. Two thumbs on the controls would otherwise zoom the page.
+for (const type of ["gesturestart", "gesturechange"]) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+
 // Touch control buttons with repeat for directional actions
 document.querySelectorAll(".touch-btn").forEach((btn) => {
   const action = btn.dataset.action;
