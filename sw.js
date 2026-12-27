@@ -1,11 +1,16 @@
-const CACHE_NAME = "tetris-pwa-v2";
+const CACHE_NAME = "tetris-pwa-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./manifest.webmanifest",
-  "./js/engine.js",
   "./js/app.js",
+  "./js/render.js",
+  "./js/storage.js",
+  "./js/engine.js",
+  "./js/tetris-mode.js",
+  "./js/blockblast-engine.js",
+  "./js/blockblast-mode.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
