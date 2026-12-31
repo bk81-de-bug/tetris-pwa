@@ -296,13 +296,39 @@ export function createTetrisMode({ onChange = () => {}, reducedMotion = false } 
     }
   }
 
+  function releaseBoardPointer(pointerId) {
+    try {
+      boardCanvas.releasePointerCapture(pointerId);
+    } catch {
+      // Ignore if not captured or unsupported
+    }
+  }
+
+  function clearPointerGesture() {
+    if (!pointerStart) return;
+    const { pointerId } = pointerStart;
+    pointerStart = null;
+    releaseBoardPointer(pointerId);
+  }
+
   // Pointer / swipe gestures on the board
   boardCanvas.addEventListener("pointerdown", (e) => {
-    if (!active) return;
-    pointerStart = { x: e.clientX, y: e.clientY, time: performance.now(), moved: false };
+    if (!active || pointerStart) return;
+    pointerStart = {
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      time: performance.now(),
+      moved: false
+    };
+    try {
+      boardCanvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointers without capture support
+    }
   });
   boardCanvas.addEventListener("pointermove", (e) => {
-    if (!active || !pointerStart || state.paused || state.gameOver) return;
+    if (!active || !pointerStart || e.pointerId !== pointerStart.pointerId || state.paused || state.gameOver) return;
     const dx = e.clientX - pointerStart.x;
     const dy = e.clientY - pointerStart.y;
     const step = 26;
@@ -316,13 +342,20 @@ export function createTetrisMode({ onChange = () => {}, reducedMotion = false } 
       pointerStart.moved = true;
     }
   });
-  boardCanvas.addEventListener("pointerup", () => {
-    if (active && pointerStart && !pointerStart.moved && performance.now() - pointerStart.time < 220) {
+  boardCanvas.addEventListener("pointerup", (e) => {
+    if (!pointerStart || e.pointerId !== pointerStart.pointerId) return;
+    const gesture = pointerStart;
+    clearPointerGesture();
+    if (active && !gesture.moved && performance.now() - gesture.time < 220) {
       performAction("rotateCW");
     }
-    pointerStart = null;
   });
-  boardCanvas.addEventListener("pointercancel", () => {
+  boardCanvas.addEventListener("pointercancel", (e) => {
+    if (!pointerStart || e.pointerId !== pointerStart.pointerId) return;
+    clearPointerGesture();
+  });
+  boardCanvas.addEventListener("lostpointercapture", (e) => {
+    if (!pointerStart || e.pointerId !== pointerStart.pointerId) return;
     pointerStart = null;
   });
 
@@ -377,7 +410,7 @@ export function createTetrisMode({ onChange = () => {}, reducedMotion = false } 
 
   function deactivate() {
     active = false;
-    pointerStart = null;
+    clearPointerGesture();
     stopAllRepeats();
     if (!state.gameOver && !state.paused) {
       state.paused = true;
